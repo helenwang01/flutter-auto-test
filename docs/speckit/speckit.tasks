@@ -1,0 +1,23 @@
+---
+name: speckit-tasks
+version: 1.0
+---
+
+# 任务拆解
+
+1) 规范固化
+   - 将“硬性准则/最小忽略集/发现→严格”写入 `tests/spec/CASES_SPEC.md`
+
+2) Chat 用例对齐
+   - 仅保留 `tests/test_chat.py`，删废旧风格文件
+   - 正常：发送/回执/接收、翻译、置顶
+   - 异常：自发自收、无效会话、无效消息、无效修改/撤回/反应、历史拉取空
+
+3) 调试与嗅探
+   - `tests/test_ws_sniff.py` 打印事件；用例不带调试
+
+4) 依赖升级文档
+   - `tests/spec/DEPS_SPEC.md` 写清 4.19.1 步骤与坑位
+
+5) Speckit 文档
+   - speckit.specify / speckit.clarify / speckit.plan / speckit.tasks / speckit.implement

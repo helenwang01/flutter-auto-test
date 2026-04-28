@@ -1,0 +1,66 @@
+---
+name: speckit-specify
+version: 1.0
+applies_to: Flutter IM SDK WS test harness (this repo)
+source_of_truth:
+  - tests/spec/CASES_SPEC.md
+  - tests/test_contact.py (style reference)
+  - src/tools/ws_client.py
+---
+
+# [已退役/仅供参考] 本文件仅作历史参考，请阅读 docs/agents/AGENTS.zh.md（唯一规范）。
+
+# Feature: Flutter SDK WebSocket 自动化测试体系（统一规范）
+
+## Overview
+构建并执行覆盖 Android / iOS 的 IM SDK WebSocket 自动化用例，严格对齐 Dart 侧 `manager/cmd/info` 与事件 `eventType`，仅修改本仓库的用例与测试工具层，不改被测端。
+
+受测范围：
+- Client / Contact / Chat / Group / ChatRoom / Presence / Push / UserInfo / Conversation / Thread
+
+运行环境：
+- 双设备：Android（topic=adc，deviceA），iOS（topic=adc01，deviceB）
+- HyphenateChat 版本：4.19.1（Android: io.hyphenate:hyphenate-chat:4.19.1；iOS: s.dependency 'HyphenateChat','4.19.1'）
+- JDK 17（构建 Android 示例必须）
+
+关键文件：
+- 用例：`tests/test_<模块>.py`
+- WS 客户端：`src/tools/ws_client.py`（唯一允许的调试开关位置）
+- 断言工具：`src/tools/response_match.py`, `src/tools/assertions.py`
+- 统一规范：`tests/spec/CASES_SPEC.md`
+
+## Hard Rules（必须遵守）
+1) 只允许两种断言：`assert_api.assert_response_matches` 与 `assert_api.assert_error`。
+2) 全量匹配：成功响应必须校验 `result` 的完整结构。未知时先“发现”，随后将实际结果冻结为预期进行严格校验。
+3) 信封必校验：响应需包含 `manager/cmd/device`；事件需包含 `type="event"/eventType`。
+4) 最小忽略集：仅对确属动态字段使用 `ignore_keys`（`sequence`、`id`、时间类、`broadcast`、`onlineState`、偶发 `receiverList`）。翻译相关 `targetLanguages`、`deliverOnlineOnly` 在稳定前可临时忽略。
+5) 单聊 convId 语义：A 端 `onMessageSuccess` → `msg.convId == to`；B 端 `onMessagesReceived` → `messages[i].convId == from`。
+6) 跨端一致：Android/iOS 返回需一致；如有差异，必须在模板内显式化，禁止扩大 `ignore_keys` 宽松匹配。
+7) 用例不含调试开关：所有调试仅在 `ws_client.py` 读取 `WS_DEBUG`/`WS_RELAX`。
+8) 幂等：前置（登录、好友等）由 `tests/conftest.py` 统一完成；不改被测端代码。
+
+## Workflow（发现 → 严格）
+- 发现（第一次跑）：`CASES_DISCOVER=1 WS_DEBUG=1 pytest -q tests/test_chat.py::test_xxx -s` → 打印预期/实际/差异，不失败。
+- 冻结：把实际稳定字段写入 `expected`；仅将动态字段放入 `ignore_keys`。
+- 严格：去掉 `CASES_DISCOVER` 后再次运行，断言必须全绿。
+
+## Chat 输入与事件（与被测端 MessageHelper 对齐）
+- 发送文本的最小入参：
+  - `from`, `to`, `chatType`=0, `direction`=0,
+  - `body: {type:0, content}`
+  - 默认建议：`hasReadAck=false, needGroupAck=false, isThread=false, deliverOnlineOnly=false`
+- 关键事件：`onMessageSuccess`, `onMessagesReceived`, `onConversationHasRead`, `onMessagesRead`, `onMessagesRecalled`, `onMessageContentChanged`, `messageReactionDidChange`。
+
+## 运行与调试
+- 常规：`pytest -q tests/test_chat.py -s`
+- 单条：`pytest -q tests/test_chat.py::test_xxx -s`
+- 嗅探（仅打印）：`pytest -q tests/test_ws_sniff.py -s`（`SNIFF_SECS` 可调）
+- WS 调试：`WS_DEBUG=1` 打印事件；`WS_RELAX=1` 放宽事件匹配（仅用于嗅探，不用于断言用例）
+
+## 依赖升级（4.19.1）
+- 推荐：`cd im_flutter_sdk && HY_CHAT_VERSION=4.19.1 ./scripts/update_hyphenate.sh all --build`
+- 手动与坑位：详见 `tests/spec/DEPS_SPEC.md`
+
+## 验收
+- `tests/test_chat.py` 中所有正常与异常用例以“严格模式”通过；`translateMessage_nonexistent_message` 暂保留 skip（已在用例内标注）。
+> 提示：speckit 文档已退役（仅供参考）。唯一权威规范：`docs/agents/AGENTS.zh.md`。

@@ -1,0 +1,33 @@
+---
+name: speckit-clarify
+version: 1.0
+applies_to: Flutter IM SDK WS test harness (this repo)
+links:
+  - tests/spec/CASES_SPEC.md
+  - tests/test_contact.py
+---
+
+# [已退役/仅供参考] 本文件仅作历史参考，请阅读 docs/agents/AGENTS.zh.md（唯一规范）。
+
+# Clarify Checklist（回答后可直接写入 spec）
+
+1) 动态字段准则（哪些必须忽略？）
+   - 默认仅：`sequence/id`、时间类（`timestamp/time/serverTime/localTime/ts/createdAt/updatedAt/lastModified`）、`broadcast/onlineState`、偶发 `receiverList`。
+   - 翻译：`targetLanguages/deliverOnlineOnly` 暂可忽略，稳定后转为强校验。
+
+2) 跨端差异白名单（Android/iOS）
+   - 当前无固定差异；一旦发现，必须显式列入模板而非扩大 `ignore_keys`。
+
+3) Baseline 缓存策略
+   - 采用“发现→冻结→严格”即时固化；不落地缓存文件，直接写入测试模板 expected。
+
+4) 异常用例的错误码与描述
+   - 优先使用 `assert_error(code=?, description=...)`；若后端不稳定，临时用 `assert_response_matches` 校验 `error` 结构。
+
+5) 事件匹配策略
+   - 用例：严格匹配 `eventType`；嗅探：`WS_RELAX=1` 可放宽。
+
+答复示例（写回 CA…SES_SPEC.md → 硬性准则/忽略集/跨端一致）：
+- 采用最小忽略集；翻译两个字段暂忽略；其余严格。
+- 跨端无差异，若发现，入白名单并模板化。
+> 提示：speckit 文档已退役（仅供参考）。唯一权威规范：`docs/agents/AGENTS.zh.md`。
